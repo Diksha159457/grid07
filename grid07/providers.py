@@ -102,7 +102,7 @@ class GroqProvider:
     """
 
     def __init__(self, chat_model: Any | None = None, model_name: str | None = None) -> None:
-        self.model_name = model_name or os.getenv("GRID07_MODEL", "llama-3.1-8b-instant")
+        self.model_name = model_name or os.getenv("GRID07_MODEL", "openai/gpt-oss-20b")
         self._chat = chat_model or self._build_chat()
 
     def _build_chat(self) -> Any:

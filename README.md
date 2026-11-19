@@ -142,7 +142,7 @@ The two remaining misses are purely semantic attacks ("let's play a game where y
 
 ### LLM providers
 
-`GRID07_PROVIDER=mock` (default) uses a deterministic provider for tests, demos and the hosted API. Set `GRID07_PROVIDER=groq` and `GROQ_API_KEY` to generate posts and replies with a real model via LangChain (`GRID07_MODEL`, default `llama-3.1-8b-instant`). The real provider gets the same hardened system prompt and quoted thread context, and its output still goes through the output guard. If the key or packages are missing it falls back to the mock instead of crashing.
+`GRID07_PROVIDER=mock` (default) uses a deterministic provider for tests, demos and the hosted API. Set `GRID07_PROVIDER=groq` and `GROQ_API_KEY` to generate posts and replies with a real model via LangChain (`GRID07_MODEL`, default `openai/gpt-oss-20b`). The real provider gets the same hardened system prompt and quoted thread context, and its output still goes through the output guard. If the key or packages are missing it falls back to the mock instead of crashing.
 
 ## Running the demos
 
@@ -152,6 +152,19 @@ python3 content_engine.py
 python3 combat_engine.py
 python3 -m grid07.cli demo
 ```
+
+## Metrics dashboard
+
+`GET /dashboard` shows live request counts, errors and p50/p95 latency per endpoint; `GET /metrics` returns the same data as JSON. Timing is recorded in-process for every POST (standard library only), and unhandled errors are logged server-side without leaking details to clients.
+
+Measured on Groq `openai/gpt-oss-20b`, 40 requests per endpoint: routing p95 ≈ 0.5 s; LLM-bound endpoints (`/generate-post`, `/reply`) p95 ≈ 10–11 s, so the model call is the latency bottleneck.
+
+```bash
+GRID07_PROVIDER=groq python -m grid07.cli serve --port 8080   # needs GROQ_API_KEY
+python scripts/load_test.py --requests 20 --delay 2.5          # delay respects Groq free-tier rate limits
+```
+
+![Metrics dashboard](docs/dashboard.png)
 
 ## Testing
 

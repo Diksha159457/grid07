@@ -1,18 +1,24 @@
 from __future__ import annotations
 
 import json
+import logging
+import time
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from grid07.combat_engine import CombatEngine
 from grid07.content_engine import ContentEngine
+from grid07.metrics import MetricsRecorder
 from grid07.personas import PERSONAS
 from grid07.router import PersonaRouter
+
+logger = logging.getLogger("grid07.api")
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 MAX_BODY_BYTES = 16_384
 MAX_TEXT_CHARS = 4_000
+TRACKED_POST_PATHS = {"/route", "/generate-post", "/reply"}
 
 
 class BadRequest(ValueError):
@@ -23,6 +29,7 @@ class Grid07RequestHandler(BaseHTTPRequestHandler):
     router = PersonaRouter()
     content_engine = ContentEngine()
     combat_engine = CombatEngine()
+    metrics = MetricsRecorder()
 
     def _read_json(self) -> dict:
         try:
@@ -59,6 +66,7 @@ class Grid07RequestHandler(BaseHTTPRequestHandler):
 
     def _send_json(self, payload: dict, status: int = HTTPStatus.OK) -> None:
         encoded = json.dumps(payload).encode("utf-8")
+        self._last_status = int(status)
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(encoded)))
@@ -71,6 +79,7 @@ class Grid07RequestHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(content)))
+        self.send_header("Cache-Control", "no-cache")
         self.end_headers()
         self.wfile.write(content)
 
@@ -80,6 +89,15 @@ class Grid07RequestHandler(BaseHTTPRequestHandler):
             return
         if self.path == "/app.css":
             self._send_file("app.css", "text/css; charset=utf-8")
+            return
+        if self.path in {"/dashboard", "/dashboard/"}:
+            self._send_file("dashboard.html", "text/html; charset=utf-8")
+            return
+        if self.path == "/dashboard.js":
+            self._send_file("dashboard.js", "application/javascript; charset=utf-8")
+            return
+        if self.path in {"/metrics", "/metrics/"}:
+            self._send_json(self.metrics.snapshot())
             return
         if self.path == "/app.js":
             self._send_file("app.js", "application/javascript; charset=utf-8")
@@ -95,6 +113,8 @@ class Grid07RequestHandler(BaseHTTPRequestHandler):
                         "route": "POST /route",
                         "generate_post": "POST /generate-post",
                         "reply": "POST /reply",
+                        "metrics": "/metrics",
+                        "dashboard": "/dashboard",
                     },
                 }
             )
@@ -105,6 +125,16 @@ class Grid07RequestHandler(BaseHTTPRequestHandler):
         self._send_json({"error": "Not found"}, status=HTTPStatus.NOT_FOUND)
 
     def do_POST(self) -> None:  # noqa: N802
+        started = time.perf_counter()
+        self._last_status = HTTPStatus.INTERNAL_SERVER_ERROR
+        try:
+            self._handle_post()
+        finally:
+            latency_ms = (time.perf_counter() - started) * 1000
+            endpoint = f"POST {self.path}" if self.path in TRACKED_POST_PATHS else "POST (other)"
+            self.metrics.record(endpoint, int(self._last_status), latency_ms)
+
+    def _handle_post(self) -> None:
         try:
             payload = self._read_json()
             if self.path == "/route":
@@ -125,6 +155,7 @@ class Grid07RequestHandler(BaseHTTPRequestHandler):
         except BadRequest as exc:
             self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
         except Exception:  # pragma: no cover - never leak internals to clients
+            logger.exception("Unhandled error on POST %s", self.path)
             self._send_json({"error": "Internal error"}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
 
     def log_message(self, format: str, *args) -> None:  # noqa: A002

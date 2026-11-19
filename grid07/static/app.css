@@ -618,3 +618,43 @@ h3 {
     scroll-behavior: auto !important;
   }
 }
+
+/* Metrics dashboard table */
+.metrics-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.metrics-table caption {
+  text-align: left;
+  color: var(--muted);
+  padding-bottom: 12px;
+}
+
+.metrics-table th,
+.metrics-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+}
+
+.metrics-table th:first-child,
+.metrics-table td:first-child {
+  text-align: left;
+}
+
+.metrics-table thead th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.dash-title {
+  max-width: none;
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.1;
+}
+
+.dash-table-card {
+  margin-top: 24px;
+}

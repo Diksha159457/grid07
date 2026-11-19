@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Grid07 Metrics Dashboard</title>
+    <meta name="description" content="Live request counts, error counts and latency percentiles for the Grid07 API.">
+    <link rel="stylesheet" href="./app.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to metrics</a>
+    <div class="page-shell">
+      <div class="backdrop-grid" aria-hidden="true"></div>
+
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">G7</span>
+          <div>
+            <p class="brand-label">Grid07</p>
+            <p class="brand-subtitle">Metrics Dashboard</p>
+          </div>
+        </div>
+        <nav class="topnav" aria-label="Primary">
+          <a href="/">Lab</a>
+          <a href="/metrics">Raw JSON</a>
+        </nav>
+      </header>
+
+      <main id="main" class="container" tabindex="-1">
+        <section class="workspace" aria-labelledby="dash-title">
+          <div class="section-heading">
+            <p class="eyebrow">Observability</p>
+            <h1 id="dash-title" class="dash-title">Live API metrics</h1>
+            <p class="status-copy" id="dash-status" role="status" aria-live="polite">Loading metrics…</p>
+          </div>
+
+          <div class="hero-metrics">
+            <article class="metric-card">
+              <p class="metric-label">Total requests</p>
+              <h2 id="total-requests">–</h2>
+              <span>Since server start</span>
+            </article>
+            <article class="metric-card">
+              <p class="metric-label">Errors</p>
+              <h2 id="total-errors">–</h2>
+              <span>HTTP 4xx / 5xx</span>
+            </article>
+            <article class="metric-card">
+              <p class="metric-label">Uptime</p>
+              <h2 id="uptime">–</h2>
+              <span>Refreshes every 5 s</span>
+            </article>
+          </div>
+
+          <div class="lab-card lab-card-wide dash-table-card">
+            <table class="metrics-table">
+              <caption>Latency per endpoint (last <span id="window-size">1000</span> requests each)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Endpoint</th>
+                  <th scope="col">Requests</th>
+                  <th scope="col">Errors</th>
+                  <th scope="col">p50 (ms)</th>
+                  <th scope="col">p95 (ms)</th>
+                  <th scope="col">Max (ms)</th>
+                </tr>
+              </thead>
+              <tbody id="endpoint-rows">
+                <tr><td colspan="6">No requests yet. Run something in the Lab.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script src="./dashboard.js"></script>
+  </body>
+</html>
