@@ -60,8 +60,11 @@ async function runAction({ targetId, buttonId, message, request }) {
   const button = document.getElementById(buttonId);
   const originalLabel = button.textContent;
   button.disabled = true;
+  button.setAttribute("aria-disabled", "true");
   button.textContent = "Running...";
   renderLoading(targetId, message);
+  const output = document.getElementById(targetId);
+  output.setAttribute("aria-busy", "true");
 
   try {
     const data = await request();
@@ -69,7 +72,9 @@ async function runAction({ targetId, buttonId, message, request }) {
   } catch (error) {
     renderError(targetId, error);
   } finally {
+    output.setAttribute("aria-busy", "false");
     button.disabled = false;
+    button.removeAttribute("aria-disabled");
     button.textContent = originalLabel;
   }
 }
