@@ -58,7 +58,9 @@ class PersonaRouter:
             index = faiss.IndexFlatIP(embeddings.shape[1])
             index.add(embeddings.astype(np.float32))
         except (OSError, RuntimeError, ValueError):
-            logging.getLogger(__name__).warning("Semantic router initialization failed; using lexical fallback", exc_info=True)
+            logging.getLogger(__name__).warning(
+                "Semantic router initialization failed; using lexical fallback", exc_info=True
+            )
             return
 
         self._semantic_ready = True
