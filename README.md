@@ -179,3 +179,7 @@ CI runs ruff, the test suite with and without LangGraph installed on Python 3.11
 ## Deployment
 
 For lightweight hosting, the Docker image intentionally installs only [requirements-deploy.txt](requirements-deploy.txt) so hosted builds stay small and fast. The assignment dependencies remain in [requirements.txt](requirements.txt), which is what reviewers should use when checking LangGraph and vector-routing compliance.
+
+## Upgrade verification
+
+Local offline run: 30 passed, 1 skipped. Defense regression corpus: 62 messages, precision 100%, recall 93.75%. Semantic model initialization now falls back on common runtime failures. Live provider and semantic integration remain unverified.

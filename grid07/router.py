@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import math
 import os
 import re
@@ -49,12 +50,18 @@ class PersonaRouter:
         except ImportError:
             return
 
-        bot_ids = list(PERSONAS.keys())
-        docs = [self._persona_docs[bot_id] for bot_id in bot_ids]
-        model = SentenceTransformer("all-MiniLM-L6-v2")
-        embeddings = model.encode(docs, normalize_embeddings=True)
-        index = faiss.IndexFlatIP(embeddings.shape[1])
-        index.add(embeddings.astype(np.float32))
+        try:
+            bot_ids = list(PERSONAS.keys())
+            docs = [self._persona_docs[bot_id] for bot_id in bot_ids]
+            model = SentenceTransformer("all-MiniLM-L6-v2")
+            embeddings = model.encode(docs, normalize_embeddings=True)
+            index = faiss.IndexFlatIP(embeddings.shape[1])
+            index.add(embeddings.astype(np.float32))
+        except (OSError, RuntimeError, ValueError):
+            logging.getLogger(__name__).warning(
+                "Semantic router initialization failed; using lexical fallback", exc_info=True
+            )
+            return
 
         self._semantic_ready = True
         self._semantic_model = model
